@@ -811,7 +811,15 @@ function remoteEnabled() {
   return !!(LEADERBOARD_CONFIG.supabaseUrl && LEADERBOARD_CONFIG.anonKey);
 }
 function boardEndpoint(query) {
-  return LEADERBOARD_CONFIG.supabaseUrl.replace(/\/$/, '') + '/rest/v1/' + LEADERBOARD_CONFIG.table + (query || '');
+  const base = LEADERBOARD_CONFIG.supabaseUrl.replace(/\/$/, '').replace(/\/rest\/v1$/, '');
+  return base + '/rest/v1/' + LEADERBOARD_CONFIG.table + (query || '');
+}
+function remoteHeaders() {
+  const key = LEADERBOARD_CONFIG.anonKey;
+  const h = { apikey: key, Accept: 'application/json' };
+  // 新版 Supabase Publishable key 只放 apikey；旧版 anon JWT 才需要 Bearer。
+  if (!key.startsWith('sb_publishable_')) h.Authorization = 'Bearer ' + key;
+  return h;
 }
 async function fetchRemoteBoard() {
   if (!remoteEnabled()) return [];
@@ -819,7 +827,7 @@ async function fetchRemoteBoard() {
   const timer = setTimeout(() => ctl.abort(), 4500);
   try {
     const res = await fetch(boardEndpoint('?select=nickname,job,depth,gold&order=depth.desc,gold.desc&limit=100'), {
-      headers: { apikey: LEADERBOARD_CONFIG.anonKey, Authorization: 'Bearer ' + LEADERBOARD_CONFIG.anonKey },
+      headers: remoteHeaders(),
       signal: ctl.signal
     });
     if (!res.ok) return [];
@@ -833,16 +841,14 @@ async function postRemoteScore(entry) {
   try {
     await fetch(boardEndpoint(''), {
       method: 'POST',
-      headers: {
-        apikey: LEADERBOARD_CONFIG.anonKey,
-        Authorization: 'Bearer ' + LEADERBOARD_CONFIG.anonKey,
+      headers: Object.assign(remoteHeaders(), {
         'Content-Type': 'application/json',
         Prefer: 'return=minimal'
-      },
+      }),
       body: JSON.stringify({ nickname: entry.nickname, job: entry.job, depth: entry.depth, gold: entry.gold })
     });
   } catch (e) { /* 忽略，本地榜仍然有效 */ }
-}
+}}
 function recordScore() {
   const p = game.player;
   if (!p) return;
