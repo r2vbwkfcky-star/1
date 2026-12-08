@@ -720,7 +720,11 @@ const BOSSES = BOSSES_BY_PATH.stone.concat(BOSSES_BY_PATH.forest, BOSSES_BY_PATH
 const SAVE_KEY = 'ember-stair-save-v1';
 const BOARD_KEY = 'ember-song-leaderboard-v1';
 // 可选线上排行榜：填入 Supabase 项目 URL 与 anon key 后启用；留空则仅本地榜。
-const LEADERBOARD_CONFIG = { supabaseUrl: '', anonKey: '', table: 'ember_song_scores' };
+const LEADERBOARD_CONFIG = {
+  supabaseUrl: 'https://adcacszotvtpbitkyqit.supabase.co',
+  anonKey: 'sb_publishable_-j65hJ8C-Hl4JMIXZO0wbg__xizuZlp',
+  table: 'ember_song_scores'
+};
 const LEGACY_KEYS = ['dungeon-echo-save-v2'];
 
 function defaultMeta() {
