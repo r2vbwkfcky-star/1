@@ -32,6 +32,20 @@
   .logo span{font-size:10px; letter-spacing:6px; color:var(--dim);}
   .wallet{display:flex; align-items:baseline; gap:8px; padding:8px 16px; border:1px solid #57472a;
     border-radius:12px; background:linear-gradient(180deg,#241d12,#171208);}
+  .home-side{display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:flex-end;}
+  .nick-box{display:flex; align-items:center; gap:7px; font-size:11px; color:var(--dim);}
+  .nick-box input{background:#0b1019; border:1px solid #26324a; border-radius:8px; color:var(--text);
+    font-family:ui-monospace,monospace; font-size:12px; padding:7px 10px; width:118px; outline:none;}
+  .nick-box input:focus{border-color:#4b6388;}
+  .board-wrap{max-height:52vh; overflow:auto; border:1px solid #26324a; border-radius:10px; margin:8px 0;}
+  .board-table{width:100%; border-collapse:collapse; font-size:12px;}
+  .board-table th{position:sticky; top:0; background:#131b28; color:var(--gold); font-weight:600;
+    text-align:left; padding:9px 10px; border-bottom:1px solid #2a3850; white-space:nowrap;}
+  .board-table td{padding:8px 10px; border-bottom:1px solid #1d2739; color:#cbd7e8;}
+  .board-table tr:last-child td{border-bottom:none;}
+  .board-top .board-nick{color:var(--gold);}
+  .board-rank{display:inline-block; min-width:20px; color:#7f91aa; font-size:10.5px;}
+  .board-nick{font-weight:600;}
   .wallet b{font-size:24px; color:var(--gold);}
   .wallet small{font-size:10px; color:var(--dim); letter-spacing:2px;}
   .home-grid{display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); gap:14px;}
@@ -84,6 +98,14 @@
   .upg.maxed .upg-bar span{background:linear-gradient(90deg,#3f7a4a,#7fe4ae);}
   .meta-foot{font-size:10px; color:#68778e; margin-top:10px; line-height:1.7;}
   #metaStats{color:#93a3ba;}
+  .hero-picks{display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 4px;}
+  .hero-picks .btn{font-size:11px; padding:6px 10px;}
+  .hero-picks .btn.on{border-color:var(--gold); color:var(--gold); background:rgba(242,201,138,.08);}
+  .cheat-row{display:flex; align-items:center; gap:8px; margin:6px 4px 18px; opacity:.8;}
+  .cheat-row input{background:#0b1019; border:1px solid #26324a; border-radius:8px; color:var(--text);
+    font-family:ui-monospace,monospace; font-size:11px; padding:7px 10px; width:170px; outline:none;}
+  .cheat-row input:focus{border-color:#4b6388;}
+  .cheat-row .btn{padding:7px 12px; font-size:11px;}
 
   /* ---------- 游戏 ---------- */
   .shell{display:flex; flex-direction:column; gap:10px;}
@@ -273,7 +295,10 @@
         <h1>EMBER SONG</h1>
         <span>ROGUELIKE · THREE ACTS</span>
       </div>
-      <div class="wallet"><span>💰</span><b id="homeGold">0</b><small>金币</small></div>
+      <div class="home-side">
+        <label class="nick-box">昵称<input id="nicknameInput" type="text" maxlength="12" autocomplete="off" placeholder="旅人"></label>
+        <div class="wallet"><span>💰</span><b id="homeGold">0</b><small>金币</small></div>
+      </div>
     </div>
 
     <div class="home-grid">
@@ -285,6 +310,7 @@
           <button id="startBtn" class="btn primary big">开始冒险</button>
           <button id="codexBtn" class="btn ghost">📖 天赋图鉴</button>
           <button id="bestiaryBtn" class="btn ghost">👾 敌人图鉴</button>
+          <button id="boardBtn" class="btn ghost">🏆 排行榜</button>
         </div>
         <div class="home-hint">
           WASD / 方向键移动 · 空格等待 · Q 喝药 · R 技能（1 药水） · E 互动 · 撞向敌人即攻击<br>
@@ -295,6 +321,7 @@
       <div class="panel meta">
         <div class="panel-title"><h2>局外养成</h2><span>永久生效 · 全部有上限</span></div>
         <div id="upgradeList" class="upgrade-list"></div>
+        <div id="heroPickWrap"></div>
         <div class="meta-foot">
           每次冒险结束后，金币会带回大厅用于升级；阵亡时只带回一半。<br>
           <span id="metaStats"></span>
@@ -305,6 +332,12 @@
     <div class="panel home-stats-panel">
       <div class="panel-title"><h2>属性总览</h2><span>当前流派 + 局外养成；局内天赋与道具会继续叠加</span></div>
       <div id="homeStats" class="home-stats"></div>
+    </div>
+
+    <div class="cheat-row">
+      <input id="cheatInput" type="text" maxlength="24" autocomplete="off" placeholder="测试代码">
+      <button id="cheatBtn" class="btn ghost" type="button">执行</button>
+      <span id="cheatMsg" class="dim"></span>
     </div>
   </section>
 
@@ -326,6 +359,7 @@
         <div class="hud-row sub">
           <div class="stat"><span class="k">楼层</span><span class="v" id="depthText">1</span></div>
           <div class="stat"><span class="k">金币</span><span class="v" id="goldText">0</span></div>
+          <div class="stat"><span class="k">药水</span><span class="v" id="potionText">1</span></div>
           <button type="button" class="stat-toggle" id="statToggle">属性 <kbd>C</kbd> <span id="statCaret">▾</span></button>
         </div>
         <div class="stat-panel hidden" id="statPanel">
@@ -333,41 +367,41 @@
           <div class="stat-line"><span>暴击伤害</span><b id="critDmgText">150%</b></div>
           <div class="stat-line"><span>闪避率</span><b id="dodgeText">0%</b></div>
           <div class="stat-line"><span>吸血</span><b id="lifestealText">0%</b></div>
-          <div class="stat-line"><span>暴击回复</span><b id="critHealText">0</b></div>
-          <div class="stat-line"><span>击杀回血</span><b id="killHealText">0</b></div>
-          <div class="stat-line"><span>击杀护盾</span><b id="killShieldText">0</b></div>
-          <div class="stat-line"><span>先手加成</span><b id="firstText">0%</b></div>
-          <div class="stat-line"><span>狂怒</span><b id="rageText">无</b></div>
-          <div class="stat-line"><span>荆棘反伤</span><b id="thornsText">0</b></div>
+          <div class="stat-line hidden"><span>暴击回复</span><b id="critHealText">0</b></div>
+          <div class="stat-line hidden"><span>击杀回血</span><b id="killHealText">0</b></div>
+          <div class="stat-line hidden"><span>击杀护盾</span><b id="killShieldText">0</b></div>
+          <div class="stat-line hidden"><span>先手加成</span><b id="firstText">0%</b></div>
+          <div class="stat-line hidden"><span>狂怒</span><b id="rageText">无</b></div>
+          <div class="stat-line hidden"><span>荆棘反伤</span><b id="thornsText">0</b></div>
           <div class="stat-line"><span>伤害减免</span><b id="reduceText">0</b></div>
           <div class="stat-line"><span>护盾</span><b id="shieldText">0</b></div>
-          <div class="stat-line"><span>壁垒次数</span><b id="blockText">0</b></div>
-          <div class="stat-line"><span>药水</span><b id="potionText">1</b></div>
-          <div class="stat-line"><span>药水回复</span><b id="potionHealText">10</b></div>
+          <div class="stat-line hidden"><span>壁垒次数</span><b id="blockText">0</b></div>
+          <div class="stat-line hidden"><span>药水(旧)</span><b id="potionTextOld">1</b></div>
+          <div class="stat-line hidden"><span>药水回复</span><b id="potionHealText">10</b></div>
           <div class="stat-line"><span>金币加成</span><b id="goldBonusText">+0%</b></div>
           <div class="stat-line"><span>移动距离</span><b id="moveText">1</b></div>
           <div class="stat-line"><span>视野半径</span><b id="fovText">7.5</b></div>
           <div class="stat-line"><span>技能</span><b id="skillText">旋风斩</b></div>
-          <div class="stat-line"><span>技能消耗</span><b id="skillCostText">1 瓶</b></div>
+          <div class="stat-line hidden"><span>技能消耗</span><b id="skillCostText">1 瓶</b></div>
           <div class="stat-line"><span>技能范围</span><b id="skillRangeText">—</b></div>
-          <div class="stat-line"><span>单体加成</span><b id="singleTargetText">—</b></div>
-          <div class="stat-line"><span>异常免疫</span><b id="immuneText">否</b></div>
-          <div class="stat-line"><span>免费改装</span><b id="freeModuleText">无</b></div>
-          <div class="stat-line"><span>处决</span><b id="executeText">无</b></div>
-          <div class="stat-line"><span>重生</span><b id="reviveText">无</b></div>
-          <div class="stat-line"><span>寻宝</span><b id="chestExtraText">+0 次</b></div>
-          <div class="stat-line"><span>陷阱免疫</span><b id="trapText">否</b></div>
-          <div class="stat-line"><span>技能暴击</span><b id="skillCritText">否</b></div>
-          <div class="stat-line"><span>圣光领域</span><b id="auraText">无</b></div>
-          <div class="stat-line"><span>猎杀本能</span><b id="slayerText">无</b></div>
-          <div class="stat-line"><span>护盾攻击</span><b id="shieldRageText">—</b></div>
-          <div class="stat-line"><span>药水吸血</span><b id="potionLeechText">0%</b></div>
-          <div class="stat-line"><span>每层回血</span><b id="floorHealText">0%</b></div>
-          <div class="stat-line"><span>每层经验</span><b id="floorXpText">0</b></div>
-          <div class="stat-line"><span>改装倍率</span><b id="moduleMultText">×1</b></div>
-          <div class="stat-line"><span>防护模块</span><b id="moduleGuardText">0/10</b></div>
-          <div class="stat-line"><span>推进模块</span><b id="moduleDriveText">0/10</b></div>
-          <div class="stat-line"><span>骇入模块</span><b id="moduleHackText">0/10</b></div>
+          <div class="stat-line hidden"><span>单体加成</span><b id="singleTargetText">—</b></div>
+          <div class="stat-line hidden"><span>异常免疫</span><b id="immuneText">否</b></div>
+          <div class="stat-line hidden"><span>免费改装</span><b id="freeModuleText">无</b></div>
+          <div class="stat-line hidden"><span>处决</span><b id="executeText">无</b></div>
+          <div class="stat-line hidden"><span>重生</span><b id="reviveText">无</b></div>
+          <div class="stat-line hidden"><span>寻宝</span><b id="chestExtraText">+0 次</b></div>
+          <div class="stat-line hidden"><span>陷阱免疫</span><b id="trapText">否</b></div>
+          <div class="stat-line hidden"><span>技能暴击</span><b id="skillCritText">否</b></div>
+          <div class="stat-line hidden"><span>圣光领域</span><b id="auraText">无</b></div>
+          <div class="stat-line hidden"><span>猎杀本能</span><b id="slayerText">无</b></div>
+          <div class="stat-line hidden"><span>护盾攻击</span><b id="shieldRageText">—</b></div>
+          <div class="stat-line hidden"><span>药水吸血</span><b id="potionLeechText">0%</b></div>
+          <div class="stat-line hidden"><span>每层回血</span><b id="floorHealText">0%</b></div>
+          <div class="stat-line hidden"><span>每层经验</span><b id="floorXpText">0</b></div>
+          <div class="stat-line hidden"><span>改装倍率</span><b id="moduleMultText">×1</b></div>
+          <div class="stat-line hidden"><span>防护模块</span><b id="moduleGuardText">0/10</b></div>
+          <div class="stat-line hidden"><span>推进模块</span><b id="moduleDriveText">0/10</b></div>
+          <div class="stat-line hidden"><span>骇入模块</span><b id="moduleHackText">0/10</b></div>
         </div>
       </div>
     </header>
@@ -471,7 +505,7 @@ const TALENTS = [
   { id: 'r_gold', name: '拾荒', icon: '🪙', pool: 'neutral', desc: '金币获取 +50%，并立刻获得 3 瓶药水。', apply(p) { p.goldMult += 0.5; p.potions += 3; } },
 
   /* ---- 生存 ---- */
-  { id: 'w_thorns', name: '荆棘', icon: '🌵', pool: 'warrior', desc: '受到攻击时，反弹 3 点固定伤害。', apply(p) { p.thorns += 3; } },
+  { id: 'w_thorns', name: '荆棘', icon: '🌵', pool: 'warrior', desc: '受到攻击时，反弹 5 点固定伤害。', apply(p) { p.thorns += 5; } },
   { id: 'w_rage', name: '狂怒', icon: '🔥', pool: 'warrior', desc: '受到攻击后，下一次攻击伤害 +3。', apply(p) { p.rageOnHit = true; p.rageBonus = 3; } },
   { id: 'n_reduce', name: '坚韧', icon: '🪨', pool: 'warrior', desc: '受到的伤害 -25%。', apply(p) { p.dmgReduction += 0.25; } },
   { id: 'w_regen', name: '血怒', icon: '🩸', pool: 'warrior', desc: '每次击杀回复 5 点生命。', apply(p) { p.regenOnKill += 5; } },
@@ -482,20 +516,20 @@ const TALENTS = [
 
   /* ---- 突击 ---- */
   { id: 'r_critdmg', name: '致命', icon: '💥', pool: 'rogue', desc: '暴击率 +10%，暴击伤害 +25%。', apply(p) { p.crit += 0.10; p.critMult += 0.25; } },
-  { id: 'r_dodge', name: '影步', icon: '💨', pool: 'rogue', desc: '闪避率 +10%。', apply(p) { p.dodge += 0.10; } },
+  { id: 'r_dodge', name: '影步', icon: '💨', pool: 'rogue', desc: '暴击率 +25%，闪避率 +10%。', apply(p) { p.crit += 0.25; p.dodge += 0.10; } },
   { id: 'n_crit', name: '鹰眼', icon: '🎯', pool: 'rogue', desc: '暴击率 +25%；每次暴击回复 2 点生命。', apply(p) { p.crit += 0.25; p.critHeal += 2; } },
   { id: 'r_fury', name: '疾风', icon: '🌪️', pool: 'rogue', desc: '每击杀 5 个敌人暴击率 +5%；每击杀 15 个敌人获得 1 瓶药水。', apply(p) { p.fury = true; } },
   { id: 'w_exec', name: '处决', icon: '💀', pool: 'rogue', desc: '对生命低于 50% 的敌人伤害 +50%。', apply(p) { p.execute = true; } },
   { id: 'r_first', name: '先手', icon: '⚡', pool: 'rogue', desc: '对生命全满的敌人伤害 +25%。', apply(p) { p.firstStrike = true; p.firstBonus = Math.max(p.firstBonus, 0.25); } },
   { id: 'L_r_arc', name: '弧光', icon: '🎇', pool: 'rogue', advanced: true, desc: '暴击率 +50%，暴击伤害 -30%；溢出的暴击率按 1:1 转为暴击伤害。', apply(p) { p.crit += 0.5; p.critMult -= 0.3; } },
-  { id: 'L_r_venom', name: '踏影', icon: '🌫️', pool: 'rogue', advanced: true, desc: '移动距离翻倍（每次最多 2 格）；免疫陷阱。', apply(p) { p.moveRange = Math.max(p.moveRange, 2); p.trapImmune = true; } },
+  { id: 'L_r_venom', name: '踏影', icon: '🌫️', pool: 'rogue', advanced: true, desc: '移动距离 +1；免疫陷阱。', apply(p) { p.moveRange += 1; p.trapImmune = true; } },
 
   /* ---- 秘术 ---- */
-  { id: 'k_pact', name: '血契', icon: '😈', pool: 'warlock', desc: '生命上限 -10，攻击 +4。', apply(p) { p.maxHp -= 10; p.atk += 4; } },
-  { id: 'k_shield', name: '灵魂', icon: '🔮', pool: 'warlock', desc: '每次击杀获得 3 点护盾。', apply(p) { p.shieldOnKill += 3; } },
-  { id: 'k_corrupt', name: '腐蚀', icon: '🦠', pool: 'warlock', desc: '攻击使敌人防御 -1（可降至负数）。', apply(p) { p.corrupt = true; } },
+  { id: 'k_pact', name: '血契', icon: '😈', pool: 'warlock', desc: '生命上限 -10，攻击 +5，暴击率 +10%。', apply(p) { p.maxHp -= 10; p.atk += 5; p.crit += 0.10; } },
+  { id: 'k_shield', name: '灵魂', icon: '🔮', pool: 'warlock', desc: '生命上限 -10，吸血 +10%。', apply(p) { p.maxHp -= 10; p.lifesteal += 0.10; } },
+  { id: 'k_corrupt', name: '腐蚀', icon: '🦠', pool: 'warlock', desc: '攻击使敌人防御 -1（可降至负数）；对带有异常状态的敌人伤害 +25%。', apply(p) { p.corrupt = true; } },
   { id: 'k_elixir', name: '秘药', icon: '⚗️', pool: 'warlock', desc: '生命上限 -10，药水回复量 +10，立刻获得 1 瓶药水；每使用一瓶药水获得 1% 吸血。', apply(p) { p.maxHp -= 10; p.potionBonus += 10; p.potions += 1; p.potionLifesteal = (p.potionLifesteal || 0) + 0.01; } },
-  { id: 'k_dark', name: '暗影', icon: '🌑', pool: 'warlock', desc: '生命低于 50% 时，伤害 +50%。', apply(p) { p.dark = true; } },
+  { id: 'k_dark', name: '暗影', icon: '🌑', pool: 'warlock', desc: '生命低于 42 点时，伤害 +25%（固定阈值）。', apply(p) { p.dark = true; } },
   { id: 'r_poison', name: '淬毒', icon: '☠️', pool: 'warlock', desc: '攻击使敌人中毒：每层每回合 5 点伤害，持续 3 回合，最多叠 3 层。', apply(p) { p.poisonOnHit = 5; p.poisonTurns = 3; p.poisonMax = 3; } },
   { id: 'L_k_bloodmoon', name: '血月', icon: '🌘', pool: 'warlock', advanced: true, desc: '生命扣到 10 点并获得等量护盾，立刻获得 30 点护盾；持有护盾时攻击 +5。', apply(p) { if (p.hp > 10) { const lost = p.hp - 10; p.hp = 10; p.shield += lost; } p.shield += 30; p.shieldRage = true; } },
   { id: 'L_k_abyss', name: '深渊', icon: '🕳️', pool: 'warlock', advanced: true, desc: '对每个敌人的首次伤害会先永久削减其 20% 生命上限，再计算伤害。', apply(p) { p.abyss = true; } }
@@ -504,17 +538,21 @@ const TALENT_BY_ID = {};
 
 /* ---- 传说天赋：第 4 层通关后，本流派三选一 ---- */
 const LEGENDARIES = [
-  { id: 'L_w_swing', name: '横扫千军', icon: '🗡️', pool: 'warrior', legendary: true, desc: '技能范围扩大一格；技能只命中一个敌人时，伤害倍率 +100%。', apply(p) { p.skillRangeBonus = (p.skillRangeBonus || 0) + 1; p.singleTargetBonus = 1; } },
+  { id: 'L_w_swing', name: '横扫千军', icon: '🗡️', pool: 'warrior', legendary: true, desc: '技能范围扩大一格；技能只命中一个敌人时，伤害倍率 +150%。', apply(p) { p.skillRangeBonus = (p.skillRangeBonus || 0) + 1; p.singleTargetBonus = 1.5; } },
   { id: 'L_w_bulwark', name: '不动如山', icon: '🏰', pool: 'warrior', legendary: true, desc: '防御 +2；拥有 3×3 圣光领域，每回合对其中敌人造成等同自身防御的固定伤害。', apply(p) { grantDef(p, 2); p.holyAura = true; } },
+  { id: 'L_w_free', name: '战意沸腾', icon: '💢', pool: 'warrior', legendary: true, desc: '攻击 +2；技能不再消耗药水。', apply(p) { p.atk += 2; p.freeSkill = true; } },
 
-  { id: 'L_r_hunter', name: '猎杀本能', icon: '🐺', pool: 'rogue', legendary: true, desc: '受到 Boss/精英伤害 -30%，对其伤害 +30%；攻击使其迟滞（每 2 回合行动一次）。', apply(p) { p.bossSlayer = true; } },
+  { id: 'L_r_hunter', name: '猎杀本能', icon: '🐺', pool: 'rogue', legendary: true, desc: '受到 Boss/精英伤害 -30%，对其伤害 +30%；攻击使其迟滞（行动后一回合不能行动）。', apply(p) { p.bossSlayer = true; } },
   { id: 'L_r_insight', name: '致命洞察', icon: '🦅', pool: 'rogue', legendary: true, desc: '暴击率 +25%；技能可以暴击。', apply(p) { p.crit += 0.25; p.skillCrit = true; } },
+  { id: 'L_r_wind', name: '风影双绝', icon: '🍃', pool: 'rogue', legendary: true, desc: '暴击率 +10%，闪避率 +10%，移动距离 +1。', apply(p) { p.crit += 0.10; p.dodge += 0.10; p.moveRange += 1; } },
 
   { id: 'L_k_reap', name: '灵魂收割', icon: '⚰️', pool: 'warlock', legendary: true, desc: '灵魂虹吸造成 3 次伤害，天赋效果在此期间可重复触发。', apply(p) { p.siphonHits = 3; } },
-  { id: 'L_k_mind', name: '迷魂低语', icon: '🌀', pool: 'warlock', legendary: true, desc: '攻击使敌人混乱：随机移动，并有 30% 概率无法造成伤害。', apply(p) { p.confuse = true; } },
+  { id: 'L_k_mind', name: '迷魂低语', icon: '🌀', pool: 'warlock', legendary: true, desc: '攻击使敌人混乱：随机移动，30% 概率无法造成伤害；被定身的敌人也无法造成伤害。', apply(p) { p.confuse = true; } },
+  { id: 'L_k_focus', name: '噬魂聚焦', icon: '🕸️', pool: 'warlock', legendary: true, desc: '技能范围缩小一格；技能每命中一个敌人，伤害倍率 +50%。', apply(p) { p.skillRangeBonus = (p.skillRangeBonus || 0) - 1; p.skillFocus = true; } },
 
   { id: 'L_robot_overclock', name: '超频核心', icon: '⚙️', pool: 'robot', legendary: true, desc: '从改装中获得的属性翻倍。', apply(p) { p.moduleMult = 2; } },
-  { id: 'L_robot_repair', name: '自我修复', icon: '🔧', pool: 'robot', legendary: true, desc: '每层开始回复 50% 最大生命；每层开始免费改装一次（10 次后仍可改装，但不再获得技能）。', apply(p) { p.floorHeal += 0.5; p.freeModulePerFloor = true; } }
+  { id: 'L_robot_repair', name: '自我修复', icon: '🔧', pool: 'robot', legendary: true, desc: '每层开始回复 50% 最大生命；每层受到致命伤害时保留 1 点生命，随后 3 次攻击 100% 吸血。', apply(p) { p.floorHeal += 0.5; p.repair = true; } },
+  { id: 'L_robot_potion', name: '饮剂协议', icon: '🧪', pool: 'robot', legendary: true, desc: '可以使用药水；每次使用药水，下一次攻击伤害 +5。', apply(p) { p.noDrink = false; p.potionAtk = 5; } }
 ];
 
 [...TALENTS, ...LEGENDARIES].forEach(t => { TALENT_BY_ID[t.id] = t; });
@@ -547,16 +585,16 @@ const ARCHETYPES = [
   {
     id: 'rogue', name: '游侠', icon: '🏹', color: '#7fe0a8',
     desc: '以暴击与闪避周旋，技能「万箭齐发」覆盖 7×7、无消耗；闪避随等级成长（上限 20%）。',
-    bonus: '攻击 +1 · 暴击率 +15% · 闪避率 +1%×等级（最多 20%）',
+    bonus: '攻击 +1 · 暴击率 +15%',
     pool: ['r_critdmg', 'r_dodge', 'n_crit', 'r_fury', 'w_exec', 'r_first', 'L_r_arc', 'L_r_venom'],
     apply(p) { p.atk += 1; p.crit += 0.15; }
   },
   {
     id: 'warlock', name: '术士', icon: '🔮', color: '#c78aff',
     desc: '以生命与灵魂换取力量。技能「灵魂虹吸」（1 药水）范围吸血并定身。',
-    bonus: '攻击 +2 · 吸血 10%<br>无法获得防御：防御转化为攻击（每 2 点 +1）',
+    bonus: '攻击 +3 · 吸血 10%<br>无法获得防御：防御转化为攻击（每 2 点 +1）',
     pool: ['k_pact', 'k_shield', 'k_corrupt', 'k_elixir', 'k_dark', 'r_poison', 'L_k_bloodmoon', 'L_k_abyss'],
-    apply(p) { p.atk += 2; p.lifesteal += 0.10; }
+    apply(p) { p.atk += 3; p.lifesteal += 0.10; }
   },
   {
     id: 'robot', name: '机器人', icon: '🤖', color: '#8fd8ff',
@@ -579,12 +617,13 @@ ARCHETYPES.forEach(a => { ARCH_BY_ID[a.id] = a; });
    局外养成
    ================================================================ */
 const META_UPGRADES = [
-  { id: 'hp', name: '体魄', icon: '❤️', max: 5, base: 50, desc: lv => '生命上限 +' + (lv * 2), apply(p, lv) { p.maxHp += lv * 2; } },
-  { id: 'atk', name: '力量', icon: '⚔️', max: 5, base: 50, desc: lv => '攻击 +' + lv, apply(p, lv) { p.atk += lv; } },
-  { id: 'def', name: '护甲', icon: '🛡️', max: 4, base: 100, desc: lv => '防御 +' + Math.floor(lv / 2), apply(p, lv) { if (lv >= 2) grantDef(p, 1); if (lv >= 4) grantDef(p, 1); } },
+  { id: 'hp', name: '体魄', icon: '❤️', max: 4, base: 50, desc: lv => '生命上限 +' + (lv * 3), apply(p, lv) { p.maxHp += lv * 3; } },
+  { id: 'atk', name: '力量', icon: '⚔️', max: 4, base: 50, desc: lv => '攻击 +' + lv, apply(p, lv) { p.atk += lv; } },
+  { id: 'def', name: '护甲', icon: '🛡️', max: 4, base: 50, desc: lv => '防御 +' + Math.floor(lv / 2), apply(p, lv) { if (lv >= 2) grantDef(p, 1); if (lv >= 4) grantDef(p, 1); } },
   { id: 'crit', name: '锐眼', icon: '🎯', max: 10, base: 25, desc: lv => '暴击率 +' + lv + '%', apply(p, lv) { p.crit += lv * 0.01; } },
-  { id: 'pot', name: '药囊', icon: '🧪', max: 5, base: 100, desc: lv => '药水 +' + ((lv >= 2 ? 1 : 0) + (lv >= 5 ? 1 : 0)) + '，回复 +5', apply(p, lv) { if (lv >= 2) p.potions += 1; if (lv >= 5) p.potions += 1; p.potionBonus += 5; } },
-  { id: 'gold', name: '财运', icon: '💰', max: 5, base: 50, desc: lv => '金币获取 +' + (lv * 10) + '%', apply(p, lv) { p.goldMult += lv * 0.10; } }
+  { id: 'pot', name: '药囊', icon: '🧪', max: 5, base: 100, desc: lv => '药水 +' + ((lv >= 2 ? 1 : 0) + (lv >= 5 ? 1 : 0)) + '，回复 +' + lv, apply(p, lv) { if (lv >= 2) p.potions += 1; if (lv >= 5) p.potions += 1; p.potionBonus += lv; } },
+  { id: 'gold', name: '财运', icon: '💰', max: 5, base: 50, desc: lv => '金币获取 +' + (lv * 10) + '%', apply(p, lv) { p.goldMult += lv * 0.10; } },
+  { id: 'hero', name: '勇者', icon: '🦸', max: 1, base: 500, desc: lv => lv ? '开局三选一：重生 / 寻宝 / 壁垒' : '解锁开局天赋三选一', apply() {} }
 ];
 
 /* ================================================================
@@ -679,10 +718,13 @@ const BOSSES = BOSSES_BY_PATH.stone.concat(BOSSES_BY_PATH.forest, BOSSES_BY_PATH
    存档
    ================================================================ */
 const SAVE_KEY = 'ember-stair-save-v1';
+const BOARD_KEY = 'ember-song-leaderboard-v1';
+// 可选线上排行榜：填入 Supabase 项目 URL 与 anon key 后启用；留空则仅本地榜。
+const LEADERBOARD_CONFIG = { supabaseUrl: '', anonKey: '', table: 'ember_song_scores' };
 const LEGACY_KEYS = ['dungeon-echo-save-v2'];
 
 function defaultMeta() {
-  return { gold: 0, upg: {}, runs: 0, wins: 0, best: 0 };
+  return { gold: 0, upg: {}, runs: 0, wins: 0, best: 0, heroPick: null, nickname: '旅人' };
 }
 function loadMeta() {
   try {
@@ -698,7 +740,7 @@ function loadMeta() {
     const d = defaultMeta();
     const upg = {};
     for (const u of META_UPGRADES) upg[u.id] = Math.min(u.max, Math.max(0, (m.upg && m.upg[u.id]) || 0));
-    return { ...d, gold: m.gold || 0, upg, runs: m.runs || 0, wins: m.wins || 0, best: m.best || 0 };
+    return { ...d, gold: m.gold || 0, upg, runs: m.runs || 0, wins: m.wins || 0, best: m.best || 0, heroPick: m.heroPick || null, nickname: sanitizeNick(m.nickname) };
   } catch (e) {
     return defaultMeta();
   }
@@ -706,6 +748,147 @@ function loadMeta() {
 function saveMeta() {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(app.meta)); } catch (e) { /* 忽略 */ }
 }
+
+function sanitizeNick(v) {
+  const s = String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, 12);
+  return s || '旅人';
+}
+function escapeHTML(v) {
+  return String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function normalizeScore(e) {
+  return {
+    nickname: sanitizeNick(e && e.nickname),
+    job: String((e && e.job) || '未知').slice(0, 8),
+    depth: clamp(Math.floor(Number(e && e.depth) || 1), 1, 9),
+    gold: Math.max(0, Math.floor(Number(e && e.gold) || 0))
+  };
+}
+function scoreKey(e) { return e.nickname.toLowerCase() + '|' + e.job; }
+function scoreBetter(a, b) {
+  if (!b) return true;
+  if (a.depth !== b.depth) return a.depth > b.depth;
+  if (a.gold !== b.gold) return a.gold > b.gold;
+  return false;
+}
+function mergeScores(list) {
+  const map = new Map();
+  for (const raw of list || []) {
+    const e = normalizeScore(raw);
+    if (!e.nickname) continue;
+    const k = scoreKey(e);
+    if (scoreBetter(e, map.get(k))) map.set(k, e);
+  }
+  return [...map.values()].sort((a, b) =>
+    b.depth - a.depth || b.gold - a.gold || a.nickname.localeCompare(b.nickname)
+  ).slice(0, 100);
+}
+function loadBoard() {
+  try {
+    const raw = localStorage.getItem(BOARD_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return mergeScores(Array.isArray(arr) ? arr : []);
+  } catch (e) { return []; }
+}
+function saveBoard(list) {
+  try { localStorage.setItem(BOARD_KEY, JSON.stringify(mergeScores(list))); } catch (e) { /* 忽略 */ }
+}
+function addLocalScore(entry) {
+  const e = normalizeScore(entry);
+  const rows = loadBoard();
+  const old = rows.find(x => scoreKey(x) === scoreKey(e));
+  if (scoreBetter(e, old)) {
+    const next = rows.filter(x => scoreKey(x) !== scoreKey(e));
+    next.push(e);
+    saveBoard(next);
+  }
+}
+function remoteEnabled() {
+  return !!(LEADERBOARD_CONFIG.supabaseUrl && LEADERBOARD_CONFIG.anonKey);
+}
+function boardEndpoint(query) {
+  return LEADERBOARD_CONFIG.supabaseUrl.replace(/\/$/, '') + '/rest/v1/' + LEADERBOARD_CONFIG.table + (query || '');
+}
+async function fetchRemoteBoard() {
+  if (!remoteEnabled()) return [];
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 4500);
+  try {
+    const res = await fetch(boardEndpoint('?select=nickname,job,depth,gold&order=depth.desc,gold.desc&limit=100'), {
+      headers: { apikey: LEADERBOARD_CONFIG.anonKey, Authorization: 'Bearer ' + LEADERBOARD_CONFIG.anonKey },
+      signal: ctl.signal
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data) ? data : [];
+  } catch (e) { return []; }
+  finally { clearTimeout(timer); }
+}
+async function postRemoteScore(entry) {
+  if (!remoteEnabled()) return;
+  try {
+    await fetch(boardEndpoint(''), {
+      method: 'POST',
+      headers: {
+        apikey: LEADERBOARD_CONFIG.anonKey,
+        Authorization: 'Bearer ' + LEADERBOARD_CONFIG.anonKey,
+        'Content-Type': 'application/json',
+        Prefer: 'return=minimal'
+      },
+      body: JSON.stringify({ nickname: entry.nickname, job: entry.job, depth: entry.depth, gold: entry.gold })
+    });
+  } catch (e) { /* 忽略，本地榜仍然有效 */ }
+}
+function recordScore() {
+  const p = game.player;
+  if (!p) return;
+  const entry = normalizeScore({
+    nickname: app.meta.nickname,
+    job: (ARCH_BY_ID[game.archetype] || ARCHETYPES[0]).name,
+    depth: game.depth,
+    gold: p.gold
+  });
+  addLocalScore(entry);
+  if (remoteEnabled()) postRemoteScore(entry);
+}
+function renderBoard(rows) {
+  const list = rows.length ? rows.map((raw, i) => {
+    const e = normalizeScore(raw);
+    return '<tr class="' + (i < 3 ? 'board-top' : '') + '">' +
+      '<td><span class="board-rank">' + (i + 1) + '</span><span class="board-nick">' + escapeHTML(e.nickname) + '</span></td>' +
+      '<td>' + escapeHTML(e.job) + '</td>' +
+      '<td>' + stageLabel(e.depth) + '</td>' +
+      '<td>' + e.gold.toLocaleString('zh-CN') + '</td>' +
+    '</tr>';
+  }).join('') : '<tr><td colspan="4" class="dim">还没有记录。完成一局后会自动上榜。</td></tr>';
+  openDialog(
+    '<div class="dlg-sub">LEADERBOARD</div>' +
+    '<h2>排行榜</h2>' +
+    '<p class="dlg-desc">按最深关卡降序排列；关卡相同则比较金币数。同一昵称 + 同一职业只保留最好成绩。</p>' +
+    '<div class="board-wrap"><table class="board-table"><thead><tr>' +
+      '<th>玩家昵称</th><th>所选职业</th><th>最深关卡</th><th>金币数</th>' +
+    '</tr></thead><tbody>' + list + '</tbody></table></div>' +
+    '<p class="dlg-desc dim" style="font-size:10px">' +
+      (remoteEnabled() ? '已合并线上排行榜。' : '当前为本地排行榜；配置 Supabase 后可合并全服成绩。') +
+    '</p>' +
+    '<div class="dlg-actions">' +
+      '<button class="btn ghost" data-action="board-refresh">刷新</button>' +
+      '<button class="btn primary" data-action="close">关闭</button>' +
+    '</div>',
+    true,
+    'codex'
+  );
+}
+async function openLeaderboard() {
+  openDialog('<div class="dlg-sub">LEADERBOARD</div><h2>排行榜</h2><p class="dlg-desc">正在读取成绩……</p>', true, 'codex');
+  let rows = loadBoard();
+  if (remoteEnabled()) {
+    const remote = await fetchRemoteBoard();
+    rows = mergeScores(rows.concat(remote));
+  }
+  renderBoard(rows);
+}
+
 
 /* ================================================================
    状态
@@ -784,7 +967,7 @@ function makePlayer(archId) {
   const p = {
     arch: archId,
     x: 0, y: 0,
-    hp: 20, maxHp: 20, atk: 3, def: 0,
+    hp: 20, maxHp: 20, atk: 5, def: 0,
     crit: 0, critMult: 1.5, critHeal: 0,
     dodge: 0, dodgePerLevel: 0, lifesteal: 0, thorns: 0, dmgReduce: 0, dmgBonus: 0, dmgReduction: 0,
     potionBonus: 0, goldMult: 1, goldAtk: false,
@@ -795,6 +978,8 @@ function makePlayer(archId) {
     potionLifesteal: 0, trapImmune: false, skillCrit: false, holyAura: false, bossSlayer: false,
     skillRangeBonus: 0, singleTargetBonus: 0, moduleMult: 1, freeModulePerFloor: false, freeModule: false,
     siphonHits: 1, confuse: false, rageBonus: 3, frozen: 0,
+    freeSkill: false, skillFocus: false, potionAtk: 0,
+    repair: false, repairUsed: false, vampCharges: 0,
     moveRange: 1,
     regenOnKill: 0, shieldOnKill: 0, shield: 0, shieldRage: false,
     poisonOnHit: 0, poisonTurns: 2, poisonMax: 1, corrupt: false, dark: false,
@@ -860,6 +1045,10 @@ function attackDamage(atk, def, mult, critChance, critMult, bonus, reduce) {
   dmg *= (1 + (bonus || 0));
   dmg *= (1 - clamp(reduce || 0, 0, 0.9));
   return { dmg: Math.max(1, Math.round(dmg)), crit };
+}
+
+function hasDebuff(m) {
+  return !!(m.poison || m.burn || m.rooted > 0 || m.confused > 0 || m.delayed > 0);
 }
 
 function fixedDamage(value, def) {
@@ -992,6 +1181,7 @@ function buildFloor(depth) {
   p.burn = null;
   p.dashCharges = 0;
   p.undyingUsed = false;
+  p.repairUsed = false;
   if (p.floorHeal > 0) {
     const heal = Math.round(p.maxHp * p.floorHeal);
     p.hp = Math.min(p.maxHp, p.hp + heal);
@@ -1201,6 +1391,7 @@ function makeMonster(t, x, y, depth) {
     xp: t.xp,
     ranged: t.ranged || 0,
     erratic: !!t.erratic,
+    immobile: !!t.immobile,
     slow: !!t.slow,
     explode: !!t.explode,
     dodge: t.dodge || 0,
@@ -1370,10 +1561,11 @@ function playerAttack(m, dx, dy) {
   if (p.abyss && !m.abyssCut) cutAbyss(p, m);
 
   let mult = 1;
-  let bonus = p.dmgBonus + (p.dark && p.hp / p.maxHp < 0.5 ? 0.5 : 0);
+  let bonus = p.dmgBonus + (p.dark && p.hp < 42 ? 0.25 : 0);
   let tag = '';
   if (p.firstStrike && m.hp === m.maxHp) { bonus += p.firstBonus; tag = '先手 '; }
   if (p.execute && m.hp / m.maxHp < 0.5) { bonus += 0.5; tag = '处决 '; }
+  if (p.corrupt && hasDebuff(m)) { bonus += 0.25; tag = '腐蚀 '; }
   if (p.bossSlayer && (m.boss || m.elite)) { bonus += 0.3; tag = '猎杀 '; }
 
   const cs = critStats(p);
@@ -1392,12 +1584,14 @@ function playerAttack(m, dx, dy) {
     p.hp = Math.min(p.maxHp, p.hp + p.critHeal);
     popup(p.x, p.y, '+' + p.critHeal, '#7fe4ae');
   }
-  if (p.lifesteal > 0) {
-    const heal = Math.max(1, Math.round(dmg * p.lifesteal));
+  const ls = p.vampCharges > 0 ? 1 : p.lifesteal;
+  if (ls > 0) {
+    const heal = Math.max(1, Math.round(dmg * ls));
     if (p.hp < p.maxHp) {
       p.hp = Math.min(p.maxHp, p.hp + heal);
       popup(p.x, p.y, '+' + heal, '#7fe4ae');
     }
+    if (p.vampCharges > 0) p.vampCharges--;
   }
   if (p.poisonOnHit) applyPoison(m, p.poisonOnHit, p.poisonTurns || 2, p.poisonMax || 1);
   if (p.corrupt) m.def -= 1;
@@ -1480,6 +1674,14 @@ function hitPlayer(dmg, source, trueDamage) {
     p.dashCharges = 3;
     popup(p.x, p.y, '不屈！', '#ffd479', true);
     log('「不屈」发动，你在致命一击下保住了 1 点生命，并获得 3 次三格位移。', 'gold');
+    sfx('level');
+  }
+  if (p.hp <= 0 && p.repair && !p.repairUsed) {
+    p.repairUsed = true;
+    p.hp = 1;
+    p.vampCharges = 3;
+    popup(p.x, p.y, '自我修复！', '#8fd8ff', true);
+    log('「自我修复」发动：保留 1 点生命，随后 3 次攻击 100% 吸血。', 'gold');
     sfx('level');
   }
   if (p.hp <= 0 && p.revive && !p.revived) {
@@ -1565,7 +1767,10 @@ function killMonster(m) {
 
   if (m.boss) {
     if (m.bossDef && m.bossDef.defeat) log(m.bossDef.defeat, 'good');
-    game.items.push({ type: 'gold', x: m.x, y: m.y, amount: 150 });
+    const bossGold = Math.round(150 * p.goldMult);
+    p.gold += bossGold;
+    popup(m.x, m.y, '+' + bossGold, '#f2c98a', true);
+    log('击败 Boss，直接获得 ' + bossGold + ' 金币（无需拾取）。', 'gold');
     if (m.bossDef && m.bossDef.id === 'cerberus' && !m.split) {
       m.split = true;
       game.boss = null;
@@ -1618,7 +1823,7 @@ function gainXp(n) {
     const growth = {
       warrior: { hp: 5, atkEvery: 3, defEvery: 3 },
       rogue: { hp: 3, atkEvery: 2, defEvery: 0 },
-      warlock: { hp: 2, atkEvery: 1, defEvery: 0 },
+      warlock: { hp: 3, atkEvery: 1, defEvery: 0 },
       robot: { hp: 3, atkEvery: 2, defEvery: 5 }
     }[p.arch] || { hp: 3, atkEvery: 2, defEvery: 0 };
     p.maxHp += growth.hp;
@@ -1643,6 +1848,7 @@ function pickup(it) {
   if (it.type === 'gold') {
     const amount = Math.max(1, Math.round(it.amount * p.goldMult));
     p.gold += amount;
+    gainXp(amount);
     popup(it.x, it.y, '+' + amount, '#f2c98a');
     log('你拾取了 ' + amount + ' 枚金币。', 'gold');
     sfx('coin');
@@ -1747,7 +1953,7 @@ function loseRandomTalent() {
   const g = {
     warrior: { hp: 5, atkEvery: 3, defEvery: 3 },
     rogue: { hp: 3, atkEvery: 2, defEvery: 0 },
-    warlock: { hp: 2, atkEvery: 1, defEvery: 0 },
+    warlock: { hp: 3, atkEvery: 1, defEvery: 0 },
     robot: { hp: 3, atkEvery: 2, defEvery: 5 }
   }[np.arch] || { hp: 3, atkEvery: 2, defEvery: 0 };
   for (let lv = 2; lv <= keep.level; lv++) {
@@ -1894,6 +2100,7 @@ function drinkPotion() {
   popup(p.x, p.y, '+' + heal, '#7fe4ae', true);
   log('你喝下药水，恢复了 ' + heal + ' 点生命。', 'good');
   if (p.potionLifesteal) { p.lifesteal += p.potionLifesteal; log('秘药：吸血 +1%。', 'gold'); }
+  if (p.potionAtk > 0) { p.rageNext = true; p.rageBonus = p.potionAtk; log('饮剂协议：下一次攻击 +' + p.potionAtk + '。', 'gold'); }
   sfx('pick');
   syncHUD();
 }
@@ -1908,9 +2115,10 @@ function skillDamage(m, mult) {
   if (p.abyss && !m.abyssCut) cutAbyss(p, m);
 
   let mult2 = mult;
-  let bonus = p.dmgBonus + (p.dark && p.hp / p.maxHp < 0.5 ? 0.5 : 0);
+  let bonus = p.dmgBonus + (p.dark && p.hp < 42 ? 0.25 : 0);
   if (p.firstStrike && m.hp === m.maxHp) bonus += p.firstBonus;
   if (p.execute && m.hp / m.maxHp < 0.5) bonus += 0.5;
+  if (p.corrupt && hasDebuff(m)) bonus += 0.25;
   const cs = critStats(p);
   const res = attackDamage(effAtk(p), m.def, mult2, p.skillCrit ? cs.chance : 0, cs.mult, bonus, m.dmgReduce);
   let dmg = Math.max(1, res.dmg);
@@ -1921,8 +2129,10 @@ function skillDamage(m, mult) {
   afterDamage(m);
   popup(m.x, m.y, '-' + dmg, '#ffe3e3');
 
-  if (p.lifesteal > 0 && p.hp < p.maxHp) {
-    p.hp = Math.min(p.maxHp, p.hp + Math.max(1, Math.round(dmg * p.lifesteal)));
+  const sls = p.vampCharges > 0 ? 1 : p.lifesteal;
+  if (sls > 0 && p.hp < p.maxHp) {
+    p.hp = Math.min(p.maxHp, p.hp + Math.max(1, Math.round(dmg * sls)));
+    if (p.vampCharges > 0) p.vampCharges--;
   }
   if (p.poisonOnHit) applyPoison(m, p.poisonOnHit, p.poisonTurns || 2, p.poisonMax || 1);
   if (p.corrupt) m.def -= 1;
@@ -1940,7 +2150,7 @@ function useSkill() {
 
   if (p.arch === 'robot') { robotSkillUse(); return; }
   if (p.arch === 'rogue') { castSkill(true); return; }
-  if (p.potions <= 0) { log('释放「' + sk.name + '」需要 1 瓶药水。', 'info'); return; }
+  if (p.potions <= 0 && !p.freeSkill) { log('释放「' + sk.name + '」需要 1 瓶药水。', 'info'); return; }
   castSkill(false);
 }
 
@@ -1949,32 +2159,38 @@ function castSkill(free) {
   const p = game.player;
   const sk = SKILLS[p.arch];
   if (!sk) return;
-  if (!free && p.potions <= 0) { log('释放「' + sk.name + '」需要 1 瓶药水。', 'info'); return; }
+  const pays = !free && !p.freeSkill;
+  if (!free && p.potions <= 0 && !p.freeSkill) { log('释放「' + sk.name + '」需要 1 瓶药水。', 'info'); return; }
 
-  const range = sk.range + (p.skillRangeBonus || 0);
+  const range = Math.max(0, sk.range + (p.skillRangeBonus || 0));
   const targets = game.monsters.filter(m => m.hp > 0 &&
     Math.max(Math.abs(m.x - p.x), Math.abs(m.y - p.y)) <= range);
   if (!targets.length) { log('附近没有敌人，「' + sk.name + '」没有释放。', 'info'); return; }
 
-  if (!free) p.potions--;
+  if (pays) p.potions--;
   let mult = free ? (sk.freeMult || 0.25) : sk.mult;
   if (targets.length === 1 && p.singleTargetBonus) mult *= (1 + p.singleTargetBonus);
   sfx({ warrior: 'crit', rogue: 'pick', warlock: 'level', robot: 'gate' }[p.arch] || 'crit');
-  if (free) log('你释放「' + sk.name + '」，造成 ' + Math.round(mult * 100) + '% 伤害。', 'good');
+  if (!pays) log('你释放「' + sk.name + '」，无消耗，造成 ' + Math.round(mult * 100) + '% 伤害。', 'good');
   else log('你消耗 1 瓶药水，释放「' + sk.name + '」！', 'gold');
   addBlast(p.x, p.y, p.arch === 'warlock' ? '#c78aff' : '#ffd479');
 
   let total = 0;
   let rooted = 0;
+  let hitIndex = 0;
   for (const m of targets) {
     if (m.hp <= 0) continue;
     addBeam(p.x, p.y, m.x, m.y, p.arch === 'warlock' ? '#c78aff' : '#ffd479');
+    const mMult = p.skillFocus ? mult * (1 + 0.5 * hitIndex) : mult;
+    let hitAny = false;
     const hits = p.arch === 'warlock' ? (p.siphonHits || 1) : 1;
     for (let h = 0; h < hits && m.hp > 0; h++) {
-      const d0 = skillDamage(m, mult);
+      const d0 = skillDamage(m, mMult);
       total += d0;
+      if (d0 > 0) hitAny = true;
       if (d0 > 0 && sk.shieldPerHit) p.shield += sk.shieldPerHit;
     }
+    if (hitAny) hitIndex++;
     if (sk.root && m.hp > 0) {
       m.rooted = Math.max(m.rooted || 0, sk.root);
       popup(m.x, m.y, '定身', '#c78aff');
@@ -2267,6 +2483,14 @@ function monsterTurn(m) {
     if (dd <= 1 && dd < d) { attackDrone(m); return; }
   }
   if (m.delayed > 0) { m.delayed--; return; }
+  if (m.tower) { towerTurn(m); return; }
+  if (m.immobile) {
+    if (p.confuse && m.rooted > 0) return;
+    if (m.confused > 0) { m.confused--; if (Math.random() < 0.3) return; }
+    if (d <= 1) monsterAttack(m);
+    return;
+  }
+  if (p.confuse && m.rooted > 0) return;
   if (m.confused > 0) {
     m.confused--;
     if (Math.random() < 0.3) { popup(m.x, m.y, '混乱', '#c78aff'); return; }
@@ -2283,9 +2507,7 @@ function monsterTurn(m) {
     if (d <= 1) { m.awake = true; popup(m.x, m.y, '苏醒', '#ffd479'); log('宝箱怪张开了满是尖牙的箱盖！', 'bad'); }
     else return;
   }
-  if (m.tower) { towerTurn(m); return; }
   if (m.boss) { bossTurn(m, d); return; }
-  if (m.immobile) { if (d <= 1) monsterAttack(m); return; }
   if (m.slow && game.turn % 2 === 0) return;
   if (m.fleeing) { flee(m); return; }
   if (m.shootCd > 0) m.shootCd--;
@@ -2569,7 +2791,7 @@ function rollTalents() {
 
   const neutral = remain.filter(t => t.pool === 'neutral');
   const own = remain.filter(t => archPool.indexOf(t.id) >= 0);
-  const other = remain.filter(t => t.pool !== 'neutral' && archPool.indexOf(t.id) < 0 && !t.advanced);
+  const other = remain.filter(t => t.pool !== 'neutral' && archPool.indexOf(t.id) < 0);
   const pools = [own, neutral, other];
   const weights = [0.5, 0.25, 0.25];
   const picks = [];
@@ -2623,7 +2845,7 @@ function applyTalent(id) {
 function rollLegendaries() {
   const p = game.player;
   const pool = LEGENDARIES.filter(t => t.pool === game.archetype && p.talents.indexOf(t.id) < 0);
-  return shuffle(pool.slice()).slice(0, 2);
+  return shuffle(pool.slice()).slice(0, 3);
 }
 
 
@@ -2679,7 +2901,7 @@ function openTalentChoice(forceLegend) {
     : stageLabel(game.depth) + ' · 通关';
   const title = legendary ? '传说天赋' : '选择天赋';
   const desc = legendary
-    ? '从你流派的传说/高级天赋中二选一（仅本职业可选）——它们远比普通天赋强大，将决定你与守关 Boss 的最后一战。'
+    ? '从你流派的传说/高级天赋中三选一（仅本职业可选）——它们远比普通天赋强大，将决定你与守关 Boss 的最后一战。'
     : '三选一，本局永久生效。至少一项来自你选择的流派。';
 
   openDialog(
@@ -2771,6 +2993,11 @@ function startRun() {
   game.runId++;
   game.archetype = arch.id;
   game.player = makePlayer(arch.id);
+  if (app.meta.upg.hero && app.meta.heroPick && TALENT_BY_ID[app.meta.heroPick]) {
+    const ht = TALENT_BY_ID[app.meta.heroPick];
+    ht.apply(game.player);
+    game.player.talents.push(ht.id);
+  }
   game.kills = 0;
   game.log = [];
   game.over = false;
@@ -2826,6 +3053,7 @@ function endRun(win) {
     app.meta.best = Math.max(app.meta.best, game.depth);
     saveMeta();
   }
+  recordScore();
 
   sfx(win ? 'level' : 'death');
   const id = game.runId;
@@ -3092,7 +3320,7 @@ function syncHUD() {
   $('firstText').textContent = p.firstStrike ? Math.round(p.firstBonus * 100) + '%' : '0%';
   $('rageText').textContent = p.rageNext ? '下一击 +' + (p.rageBonus || 3) : (p.rageOnHit ? '待触发' : '无');
   $('thornsText').textContent = p.thorns;
-  $('reduceText').textContent = p.dmgReduce;
+  $('reduceText').textContent = Math.round(p.dmgReduction * 100) + '%';
   $('shieldText').textContent = p.shield;
   $('blockText').textContent = (p.blockCharges || 0) + ' 次';
   $('potionText').textContent = p.potions;
@@ -3183,6 +3411,8 @@ function closeDialog() {
    ================================================================ */
 function refreshHome() {
   $('homeGold').textContent = app.meta.gold;
+  const nickEl = $('nicknameInput');
+  if (nickEl && document.activeElement !== nickEl) nickEl.value = app.meta.nickname || '旅人';
 
   const list = $('archetypeList');
   list.innerHTML = ARCHETYPES.map(a =>
@@ -3212,6 +3442,19 @@ function refreshHome() {
     '</div>';
   }).join('');
 
+  const hpWrap = $('heroPickWrap');
+  if (hpWrap) {
+    if (app.meta.upg.hero) {
+      const picks = [['n_hp', '重生', '❤️'], ['n_atk', '寻宝', '📦'], ['n_def', '壁垒', '🛡️']];
+      hpWrap.innerHTML = '<div class="upg-desc" style="margin-top:10px">勇者天赋 · 三选一（开局自动获得）</div>' +
+        '<div class="hero-picks">' + picks.map(p =>
+          '<button type="button" class="btn ghost' + (app.meta.heroPick === p[0] ? ' on' : '') + '" data-hero="' + p[0] + '">' + p[2] + ' ' + p[1] + '</button>'
+        ).join('') + '</div>';
+    } else {
+      hpWrap.innerHTML = '';
+    }
+  }
+
   $('metaStats').textContent = '已通关 ' + app.meta.wins + ' 次 · 最深 ' + app.meta.best + ' 层 · 冒险 ' + app.meta.runs + ' 次';
 
   // 局外属性总览（当前流派 + 局外养成）
@@ -3226,40 +3469,12 @@ function refreshHome() {
     ['暴击伤害', Math.round(cs.mult * 100) + '%'],
     ['闪避率', Math.round(effDodge(pv) * 100) + '%'],
     ['吸血', Math.round(pv.lifesteal * 100) + '%'],
-    ['暴击回复', pv.critHeal],
-    ['击杀回血', pv.regenOnKill],
-    ['击杀护盾', pv.shieldOnKill],
-    ['先手加成', pv.firstStrike ? Math.round(pv.firstBonus * 100) + '%' : '0%'],
-    ['荆棘反伤', pv.thorns],
     ['伤害减免', Math.round(pv.dmgReduction * 100) + '%'],
     ['护盾', pv.shield],
-    ['壁垒', pv.blockMax ? pv.blockMax + ' 次/层' : '0'],
-    ['处决', pv.execute ? '有' : '无'],
-    ['重生', pv.revive ? '1 次' : '无'],
-    ['寻宝', '+' + (pv.chestExtra || 0) + ' 次'],
-    ['陷阱免疫', pv.trapImmune ? '是' : '否'],
-    ['技能暴击', pv.skillCrit ? '是' : '否'],
-    ['圣光领域', pv.holyAura ? '有' : '无'],
-    ['猎杀本能', pv.bossSlayer ? '有' : '无'],
-    ['护盾攻击', pv.shieldRage ? '+5' : '—'],
-    ['药水吸血', Math.round((pv.potionLifesteal || 0) * 100) + '%'],
-    ['每层回血', Math.round((pv.floorHeal || 0) * 100) + '%'],
-    ['每层经验', pv.floorXp || 0],
-    ['技能消耗', (pv.arch === 'rogue' ? 0 : (SKILLS[pv.arch].cost === 0 ? 0 : 1)) + ' 瓶'],
-    ['技能范围', SKILLS[pv.arch].range > 0 ? '半径 ' + SKILLS[pv.arch].range + ' 格' : '自身'],
-    ['单体加成', pv.singleTargetBonus ? '+' + Math.round(pv.singleTargetBonus * 100) + '%' : '—'],
-    ['异常免疫', pv.immune ? '是' : '否'],
-    ['免费改装', pv.freeModulePerFloor ? '每层 1 次' : '无'],
-    ['改装倍率', '×' + (pv.moduleMult || 1)],
-    ['防护模块', ((pv.modules && pv.modules.guard) || 0) + '/10'],
-    ['推进模块', ((pv.modules && pv.modules.drive) || 0) + '/10'],
-    ['骇入模块', ((pv.modules && pv.modules.hack) || 0) + '/10'],
-    ['药水', pv.potions],
-    ['药水回复', 10 + pv.potionBonus],
     ['金币加成', '+' + Math.round((pv.goldMult - 1) * 100) + '%'],
     ['移动距离', pv.moveRange + ' 格'],
     ['视野半径', (BASE_FOV + pv.fovBonus).toFixed(1)],
-    ['职业技能', sk ? sk.name : '—']
+    ['技能范围', SKILLS[pv.arch].range > 0 ? '半径 ' + SKILLS[pv.arch].range + ' 格' : '自身']
   ];
   $('homeStats').innerHTML = rows.map(r =>
     '<div class="home-stat"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>'
@@ -3275,6 +3490,7 @@ function buyUpgrade(id) {
   if (app.meta.gold < cost) return;
   app.meta.gold -= cost;
   app.meta.upg[u.id] = lv + 1;
+  if (u.id === 'hero' && !app.meta.heroPick) app.meta.heroPick = 'n_hp';
   saveMeta();
   refreshHome();
   sfx('coin');
@@ -3369,8 +3585,8 @@ function openCodex() {
   openDialog(
     '<div class="dlg-sub">CODEX</div>' +
     '<h2>天赋图鉴</h2>' +
-    '<p class="dlg-desc">普通天赋在 1-1、2-1、2-3 通关后三选一；1-3、3-2 后从本流派的<b>传说 / 高级天赋</b>中二选一。<br>' +
-    '类别为生存、突击、秘术、通用；高级天赋仍在普通池中，但出现权重较低。<br>' +
+    '<p class="dlg-desc">普通天赋在 1-1、2-1、2-3 通关后三选一；1-3、3-2 后从本流派的<b>传说 / 高级天赋</b>中三选一。<br>' +
+    '类别为生存、突击、秘术、通用；高级天赋仍在普通池中，但出现权重较低，且可以跨职业出现。<br>' +
     '传说天赋只出现在对应职业的传说选项中，其他职业不会获得。</p>' +
     body +
     legendBody +
@@ -4220,30 +4436,59 @@ function drawBossGeneric(m, now) {
 function drawTrap(t, now) {
   const x = t.x * TS, y = t.y * TS;
   const cx = x + TS / 2, cy = y + TS / 2;
+  const pulse = 0.62 + Math.sin(now / 260 + t.x + t.y) * 0.22;
+  ctx.save();
+  // 底座
+  ctx.fillStyle = '#11161f';
+  ctx.strokeStyle = 'rgba(255,120,90,.55)';
+  ctx.lineWidth = 1;
+  ctx.fillRect(x + 2, y + 2, TS - 4, TS - 4);
+  ctx.strokeRect(x + 2.5, y + 2.5, TS - 5, TS - 5);
   if (t.type === 'spike') {
-    ctx.fillStyle = '#0d1119';
-    ctx.fillRect(x + 5, y + 5, TS - 10, TS - 10);
-    ctx.fillStyle = '#aab6c8';
-    for (let i = 0; i < 3; i++) {
-      const sx = x + 7 + i * 4;
-      ctx.beginPath(); ctx.moveTo(sx, y + TS - 6); ctx.lineTo(sx + 2, y + 7); ctx.lineTo(sx + 4, y + TS - 6); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#3a4354';
+    ctx.fillRect(x + 4, y + 4, TS - 8, TS - 8);
+    for (let i = 0; i < 4; i++) {
+      const px = x + 6 + (i % 2) * 7;
+      const py = y + 6 + Math.floor(i / 2) * 7;
+      ctx.fillStyle = '#d7e2f0';
+      ctx.beginPath();
+      ctx.moveTo(px, py + 5);
+      ctx.lineTo(px + 2.2, py);
+      ctx.lineTo(px + 4.4, py + 5);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(255,90,90,' + pulse + ')';
+      ctx.beginPath(); ctx.arc(px + 2.2, py + 1.4, 0.9, 0, TAU); ctx.fill();
     }
   } else if (t.type === 'gas') {
-    const g = ctx.createRadialGradient(cx, cy, 2, cx, cy, TS / 2);
-    g.addColorStop(0, 'rgba(110,230,150,.55)');
-    g.addColorStop(1, 'rgba(110,230,150,.05)');
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(cx, cy, TS / 2, 0, TAU); ctx.fill();
-    ctx.strokeStyle = 'rgba(110,230,150,.4)';
-    ctx.beginPath(); ctx.arc(cx, cy, TS / 2 - 2, 0, TAU); ctx.stroke();
+    ctx.fillStyle = '#2e3b33';
+    ctx.fillRect(x + 4, y + 4, TS - 8, TS - 8);
+    ctx.fillStyle = '#5b6b5f';
+    for (let i = 0; i < 3; i++) ctx.fillRect(x + 6, y + 7 + i * 4, TS - 12, 1.4);
+    for (let i = 0; i < 3; i++) {
+      const bx = cx + Math.sin(now / 320 + i * 2) * 5;
+      const by = cy - 1 - i * 3;
+      const g = ctx.createRadialGradient(bx, by, 1, bx, by, 7);
+      g.addColorStop(0, 'rgba(110,230,150,' + (0.4 * pulse + 0.2) + ')');
+      g.addColorStop(1, 'rgba(110,230,150,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(bx, by, 7, 0, TAU); ctx.fill();
+    }
   } else {
-    const f = 0.7 + Math.sin(now / 180) * 0.25;
-    const g = ctx.createRadialGradient(cx, cy, 1, cx, cy, TS / 2);
-    g.addColorStop(0, 'rgba(255,130,60,' + f + ')');
-    g.addColorStop(1, 'rgba(255,80,40,0)');
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(cx, cy, TS / 2, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#3a2620';
+    ctx.fillRect(x + 4, y + 4, TS - 8, TS - 8);
+    ctx.fillStyle = '#ff7a3c';
+    for (let i = 0; i < 3; i++) {
+      const fx = cx - 5 + i * 5;
+      ctx.beginPath();
+      ctx.moveTo(fx - 2, y + TS - 5);
+      ctx.quadraticCurveTo(fx - 4, cy + Math.sin(now / 160 + i) * 2, fx, y + 7 + i);
+      ctx.quadraticCurveTo(fx + 4, cy, fx + 2, y + TS - 5);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(255,200,90,' + pulse + ')';
+    ctx.beginPath(); ctx.arc(cx, cy + 2, 2, 0, TAU); ctx.fill();
   }
+  ctx.restore();
 }
 
 function drawDemon(now) {
@@ -4500,6 +4745,11 @@ function render(now) {
     if (!game.seen[it.y][it.x]) continue;
     drawItem(it, now);
   }
+  for (const tr of game.traps || []) {
+    if (!game.seen[tr.y] || !game.seen[tr.y][tr.x]) continue;
+    if (!tr.armed) continue;
+    drawTrap(tr, now);
+  }
 
   for (const m of game.monsters) {
     if (m.hp <= 0) continue;
@@ -4702,6 +4952,43 @@ $('startBtn').addEventListener('click', () => { try { startRun(); } catch (err) 
 $('statToggle').addEventListener('click', toggleStats);
 $('codexBtn').addEventListener('click', () => openCodex());
 $('bestiaryBtn').addEventListener('click', () => openBestiary());
+$('boardBtn').addEventListener('click', () => openLeaderboard());
+function saveNickname() {
+  const el = $('nicknameInput');
+  if (!el) return;
+  app.meta.nickname = sanitizeNick(el.value);
+  el.value = app.meta.nickname;
+  saveMeta();
+}
+$('nicknameInput').addEventListener('change', saveNickname);
+$('nicknameInput').addEventListener('blur', saveNickname);
+$('nicknameInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); saveNickname(); e.target.blur(); }
+});
+$('heroPickWrap').addEventListener('click', e => {
+  const b = e.target.closest('[data-hero]');
+  if (!b) return;
+  app.meta.heroPick = b.getAttribute('data-hero');
+  saveMeta();
+  refreshHome();
+  sfx('pick');
+});
+function runCheat() {
+  const input = $('cheatInput');
+  const msg = $('cheatMsg');
+  const v = (input.value || '').trim();
+  if (v === 'daniu') {
+    app.meta.gold += 9999;
+    saveMeta();
+    refreshHome();
+    input.value = '';
+    msg.textContent = '已增加 9999 金币';
+  } else {
+    msg.textContent = '无效代码';
+  }
+}
+$('cheatBtn').addEventListener('click', runCheat);
+$('cheatInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); runCheat(); } });
 
 dialogEl.addEventListener('click', e => {
   const t = e.target.closest('[data-talent]');
@@ -4719,6 +5006,7 @@ dialogEl.addEventListener('click', e => {
   else if (act === 'again') startRun();
   else if (act === 'home') goHome();
   else if (act === 'close') closeDialog();
+  else if (act === 'board-refresh') { openLeaderboard(); }
 });
 
 $('touchbar').addEventListener('click', e => {
